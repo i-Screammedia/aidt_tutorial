@@ -1655,32 +1655,67 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         renderSteps();
       });
 
-      var IDEA_KEY = 'aidt-shared-ideas-v1';
+      var IDEA_FEED_URL = 'https://script.google.com/macros/s/AKfycbwOT5mtOZOItY25DRo6jlniMSr97sNoNtSA5HNdUukYJ74VzK-ISIy2puxlVOhjHvHBWw/exec';
       var ideaPage = 1;
       var IDEA_PAGE_SIZE = 6;
+      var sharedIdeas = [];
+      var pendingIdeas = [];
       var q2Input = document.getElementById('q2-idea');
       var q2Count = document.getElementById('q2-count');
       var ideaGrid = document.getElementById('idea-grid');
       var ideaEmpty = document.getElementById('idea-empty');
       var ideaPager = document.getElementById('idea-pager');
 
-      function loadIdeas() {
-        try {
-          var parsed = JSON.parse(localStorage.getItem(IDEA_KEY) || '[]');
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (err) {
-          return [];
-        }
-      }
-
-      function saveIdeas(list) {
-        localStorage.setItem(IDEA_KEY, JSON.stringify(list));
-      }
-
       function maskTeacher(id) {
-        var name = (id || '').trim();
-        if (!name) return '선생님';
-        return name.slice(0, 3) + '***** 샘';
+        var name = Array.from(String(id || '').trim());
+        if (!name.length) return '선생님';
+        return name[0] + '** 샘';
+      }
+
+      function visibleIdeas() {
+        var seen = {};
+        var list = [];
+        pendingIdeas.concat(sharedIdeas).forEach(function (item) {
+          var key = (item.text || '') + '|' + (item.name || '');
+          if (seen[key]) return;
+          seen[key] = true;
+          list.push(item);
+        });
+        return list;
+      }
+
+      function loadSharedIdeas() {
+        return new Promise(function (resolve) {
+          if (!IDEA_FEED_URL) {
+            resolve([]);
+            return;
+          }
+          var cbName = 'aidtIdeasCb' + Date.now();
+          var script = document.createElement('script');
+          var done = false;
+          function finish(rows) {
+            if (done) return;
+            done = true;
+            window[cbName] = undefined;
+            if (script.parentNode) script.parentNode.removeChild(script);
+            resolve(Array.isArray(rows) ? rows : []);
+          }
+          window[cbName] = function (data) { finish(data); };
+          script.onerror = function () { finish([]); };
+          script.src = IDEA_FEED_URL + (IDEA_FEED_URL.indexOf('?') === -1 ? '?' : '&') + 'callback=' + encodeURIComponent(cbName) + '&cb=' + Date.now();
+          document.body.appendChild(script);
+          setTimeout(function () { finish([]); }, 8000);
+        });
+      }
+
+      function refreshSharedIdeas() {
+        return loadSharedIdeas().then(function (rows) {
+          sharedIdeas = rows;
+          var posted = {};
+          rows.forEach(function (item) { posted[item.text || ''] = true; });
+          pendingIdeas = pendingIdeas.filter(function (item) { return !posted[item.text || '']; });
+          renderIdeas();
+        });
       }
 
       function formatToday() {
@@ -1697,7 +1732,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       function renderIdeas() {
         if (!ideaGrid || !ideaEmpty || !ideaPager) return;
-        var list = loadIdeas();
+        var list = visibleIdeas();
         var liveCount = document.getElementById('comment-count');
         if (liveCount) liveCount.textContent = '실시간 ' + list.length + '개';
         var pages = Math.max(1, Math.ceil(list.length / IDEA_PAGE_SIZE));
@@ -1755,10 +1790,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       if (q2Input) q2Input.addEventListener('input', updateQ2Count);
       updateQ2Count();
-      renderIdeas();
-      window.addEventListener('storage', function (event) {
-        if (event.key === IDEA_KEY) renderIdeas();
-      });
+      refreshSharedIdeas();
 
       var skipModal = document.getElementById('earlybird-skip-modal');
       var skipBackBtn = document.getElementById('earlybird-skip-back');
@@ -1905,21 +1937,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         var goPromo = q3 === 'ai-school' || q3 === 'self-budget';
 
         if (idea) {
-          var list = loadIdeas();
-          var entry = {
+          pendingIdeas.unshift({
             name: maskTeacher(answers.name),
             text: idea.slice(0, 300),
             date: formatToday()
-          };
-          var latest = list[0];
-          if (!latest || latest.text !== entry.text || latest.name !== entry.name) {
-            list.unshift(entry);
-            saveIdeas(list);
-          }
+          });
           ideaPage = 1;
           renderIdeas();
           q2Input.value = '';
           updateQ2Count();
+          refreshSharedIdeas();
+          setTimeout(refreshSharedIdeas, 5000);
+          setTimeout(refreshSharedIdeas, 15000);
         }
 
         var parts = ['소중한 의견이 접수되었습니다! 이벤트 참여가 완료되었습니다.'];
