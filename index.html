@@ -1213,10 +1213,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     </summary>
                     <div class="px-4 pb-4 font-body text-body-md text-light-on-surface flex flex-col gap-2">
                       <p class="font-label text-label-md">※ 개인정보 수집·이용 안내</p>
-                      <p>이벤트 참여 확인, 당첨자 선정 및 경품 발송을 위해 개인정보(소속 교육청, 학교명, 이름, 연락처)를 수집·이용합니다.</p>
+                      <p>이벤트 참여 확인, 당첨자 선정 및 경품 발송을 위해 개인정보(소속 교육청, 학교명, 이름, 연락처, 아이스크림 통합계정 아이디)를 수집·이용합니다.</p>
                       <p>수집된 개인정보는 이벤트 운영, 본인 확인, 중복 참여 방지, 당첨 안내 및 경품 발송 목적으로만 이용되며 개인정보는 이벤트 종료 및 경품 발송 목적 달성 시 즉시 파기합니다.</p>
                       <p class="font-label text-label-md">[개인정보 제3자 제공 안내]</p>
-                      <p>제공받는 자 : 다우기술<br>제공 항목 : 이름, 연락처<br>제공 목적 : 경품 발송<br>보유 및 이용 기간 : 경품 발송 완료 시까지</p>
+                      <p>수탁 업체 : 다우기술<br>위탁 내용 : 경품 지급을 위한 개인정보 처리 위탁<br>제공 항목 : 휴대전화 번호<br>보유 및 이용 기간 : 경품 발송 완료 시까지</p>
                       <p>※ 개인정보 수집·이용 및 제3자 제공에 동의를 거부할 권리가 있으나 동의하지 않을 경우 이벤트 참여 및 경품 제공이 제한될 수 있습니다</p>
                     </div>
                   </details>
@@ -1773,18 +1773,141 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         if (open && skipBackBtn) skipBackBtn.focus();
       }
 
-      function finishSurvey() {
+      var SURVEY_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSc0v9wBXhYM3oRM3gChMME2j4Sqf7P_c0qYSt44cgJQwPUo9Q/formResponse';
+      var SURVEY_Q1_LABEL = {
+        dnd: '클릭 한 번! 수업 설계 드래그 앤 드롭',
+        monitor: '초정밀! 학생 화면/정오답 모니터링',
+        game: '승부욕 뿜뿜! 수학게임 우리 반 랭킹',
+        eval: '맞춤형 제공! 평가 2세트 및 수학익힘',
+        tools: '편리한 과제 제출 및 다양한 수업 도구',
+        pdf: '학생 상담! 평가 리포트 PDF 다운'
+      };
+      var SURVEY_Q3_LABEL = {
+        'ai-school': 'AI 중점학교 · 선도학교 예산 집행 예정',
+        'self-budget': '학교 자체 예산(교과운영비 등) 검토 중',
+        guide: '견적서 및 K-에듀파인 품의 가이드 희망',
+        'experience-only': '단순 기능 체험만 희망'
+      };
+      var SURVEY_GIFT_LABEL = {
+        pack1: '구성 01 · 전자 호루라기&계수기 + 화이트보드&마커',
+        pack2: '구성 02 · 클래스 LED 타이머 + 미술 플레이북'
+      };
+      var SURVEY_CONSENT_LABEL = '위 사항을 모두 확인하였고, 개인정보 수집 · 이용하는 것에 동의합니다.';
+
+      function fieldValue(id) {
+        var el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+      }
+
+      function showSurveyMessage(message, isError) {
+        if (!surveyMsg) return;
+        surveyMsg.textContent = message;
+        surveyMsg.classList.remove('hidden');
+        surveyMsg.classList.toggle('text-red-600', !!isError);
+        surveyMsg.classList.toggle('text-light-primary', !isError);
+      }
+
+      function collectSurveyAnswers() {
+        var q1 = Array.prototype.map.call(surveyForm.querySelectorAll('input[name="q1"]:checked'), function (input) {
+          return SURVEY_Q1_LABEL[input.value] || '';
+        }).filter(Boolean);
         var idea = q2Input ? q2Input.value.trim() : '';
-        var teacherId = (document.getElementById('q4-id') || {}).value || '';
         var q3Input = surveyForm.querySelector('input[name="q3"]:checked');
-        var q3 = q3Input ? q3Input.value : '';
-        var gift = surveyForm.querySelector('input[name="gift"]:checked');
+        var q3Value = q3Input ? q3Input.value : '';
+        var q3 = SURVEY_Q3_LABEL[q3Value] || '';
+        var giftInput = surveyForm.querySelector('input[name="gift"]:checked');
+        var giftValue = giftInput ? giftInput.value : '';
+        var gift = SURVEY_GIFT_LABEL[giftValue] || '';
+        var office = fieldValue('comment-office');
+        var school = fieldValue('comment-school');
+        var name = fieldValue('comment-name');
+        var phone = fieldValue('comment-phone');
+        var teacherId = fieldValue('q4-id');
+        var consent = document.getElementById('comment-consent');
+        var errors = [];
+        if (!q1.length) errors.push('Q1에서 기능을 한 가지 이상 선택해 주세요.');
+        if (!idea) errors.push('Q2에 수업 아이디어나 느낀 점을 남겨 주세요.');
+        if (!q3) errors.push('Q3에서 도입 계획을 선택해 주세요.');
+        if (!consent || !consent.checked) errors.push('개인정보 수집·이용에 동의해 주세요.');
+        if (!office || !school || !name || !phone || !teacherId) {
+          errors.push('소속 교육청, 소속 학교, 이름, 연락처, 아이스크림 아이디를 모두 입력해 주세요.');
+        }
+        if (phone && !/^\d{3}-\d{3,4}-\d{4}$/.test(phone)) {
+          errors.push('연락처는 010-0000-0000 형식으로 입력해 주세요.');
+        }
+        return {
+          errors: errors,
+          q1: q1,
+          idea: idea,
+          q3Value: q3Value,
+          q3: q3,
+          gift: gift,
+          office: office,
+          school: school,
+          name: name,
+          phone: phone,
+          teacherId: teacherId
+        };
+      }
+
+      function submitSurveyToGoogle(answers) {
+        var iframe = document.getElementById('survey-silent-frame');
+        if (!iframe) {
+          iframe = document.createElement('iframe');
+          iframe.id = 'survey-silent-frame';
+          iframe.name = 'survey-silent-frame';
+          iframe.title = '설문 제출';
+          iframe.setAttribute('aria-hidden', 'true');
+          iframe.style.cssText = 'position:absolute;width:0;height:0;border:0;visibility:hidden';
+          document.body.appendChild(iframe);
+        }
+        var form = document.createElement('form');
+        form.acceptCharset = 'UTF-8';
+        form.action = SURVEY_FORM_URL;
+        form.method = 'POST';
+        form.target = 'survey-silent-frame';
+        form.style.display = 'none';
+        var fields = [['pageHistory', '0']];
+        answers.q1.forEach(function (label) {
+          fields.push(['entry.1163649779', label]);
+        });
+        fields.push(['entry.816410502', answers.idea.slice(0, 300)]);
+        fields.push(['entry.1891556922', answers.q3]);
+        if (answers.gift) fields.push(['entry.1965519422', answers.gift]);
+        fields.push(['entry.1794925086', SURVEY_CONSENT_LABEL]);
+        fields.push(['entry.458802080', answers.office]);
+        fields.push(['entry.1290825317', answers.school]);
+        fields.push(['entry.1121581223', answers.name]);
+        fields.push(['entry.2100636816', answers.phone]);
+        fields.push(['entry.556773385', answers.teacherId]);
+        fields.forEach(function (pair) {
+          var input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = pair[0];
+          input.value = pair[1];
+          form.appendChild(input);
+        });
+        document.body.appendChild(form);
+        form.submit();
+        setTimeout(function () { form.remove(); }, 800);
+      }
+
+      function finishSurvey() {
+        var answers = collectSurveyAnswers();
+        if (answers.errors.length) {
+          showSurveyMessage(answers.errors.join('\n'), true);
+          return;
+        }
+        submitSurveyToGoogle(answers);
+        var idea = answers.idea;
+        var q3 = answers.q3Value;
+        var gift = answers.gift;
         var goPromo = q3 === 'ai-school' || q3 === 'self-budget';
 
         if (idea) {
           var list = loadIdeas();
           var entry = {
-            name: maskTeacher(teacherId),
+            name: maskTeacher(answers.name),
             text: idea.slice(0, 300),
             date: formatToday()
           };
@@ -1799,15 +1922,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           updateQ2Count();
         }
 
-        if (surveyMsg) {
-          var parts = ['소중한 의견이 접수되었습니다! 이벤트 참여가 완료되었습니다.'];
-          if (idea) parts.push('활용안은 설문 하단에 공유되었습니다.');
-          var message = parts.join(' ');
-          if (gift) message += '\n얼리버드 계약 이벤트도 함께 신청되었습니다.';
-          else if (goPromo) message += '\n아래에서 얼리버드 혜택을 확인해 주세요.';
-          surveyMsg.textContent = message;
-          surveyMsg.classList.remove('hidden');
-        }
+        var parts = ['소중한 의견이 접수되었습니다! 이벤트 참여가 완료되었습니다.'];
+        if (idea) parts.push('활용안은 설문 하단에 공유되었습니다.');
+        var message = parts.join(' ');
+        if (gift) message += '\n얼리버드 계약 이벤트도 함께 신청되었습니다.';
+        else if (goPromo) message += '\n아래에서 얼리버드 혜택을 확인해 주세요.';
+        showSurveyMessage(message, false);
 
         if (goPromo) {
           var earlybird = document.getElementById('earlybird-section');
