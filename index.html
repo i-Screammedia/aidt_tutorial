@@ -576,15 +576,73 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       font-weight: 700;
       opacity: 1;
     }
+    #complete-step-btn {
+      position: relative;
+      overflow: hidden;
+      background: #f3c4ae;
+      color: #fff;
+      box-shadow: none;
+    }
+    #complete-step-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    #complete-step-btn:enabled {
+      opacity: 1;
+      background-image: linear-gradient(
+        100deg,
+        #e85d04 0%,
+        #ff6b00 22%,
+        #ffb27a 40%,
+        #fff 48%,
+        #ffb27a 56%,
+        #ff6b00 74%,
+        #e85d04 100%
+      );
+      background-size: 240% 100%;
+      background-position: 100% 0;
+      animation: complete-step-shine 1.4s linear infinite;
+      box-shadow: 0 10px 24px -8px rgba(255, 107, 0, 0.95);
+    }
+    #complete-step-btn:enabled:hover {
+      filter: brightness(1.05);
+    }
+    #complete-step-btn:enabled:active {
+      transform: scale(0.99);
+    }
+    @keyframes complete-step-shine {
+      from { background-position: 100% 0; }
+      to { background-position: -140% 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #complete-step-btn:enabled {
+        animation: none;
+        background-image: none;
+        background-color: #ff6b00;
+      }
+    }
     .hero-stage {
-      background: linear-gradient(90deg, #e8b06e 0%, #e2a666 48%, #cc9554 100%);
+      background: linear-gradient(90deg,
+        rgb(231, 158, 89) 0%,
+        rgb(232, 160, 86) 10%,
+        rgb(238, 168, 96) 20%,
+        rgb(236, 167, 100) 30%,
+        rgb(235, 167, 94) 40%,
+        rgb(238, 166, 94) 50%,
+        rgb(232, 162, 90) 60%,
+        rgb(230, 152, 77) 70%,
+        rgb(228, 144, 72) 80%,
+        rgb(211, 131, 60) 90%,
+        rgb(196, 119, 47) 100%);
+      height: 100svh;
     }
     .hero-scene {
       position: absolute;
       left: 0;
-      top: clamp(168px, 20vh, 248px);
+      right: 0;
+      top: 72px;
       width: 100%;
-      height: 100%;
+      height: calc(100% - 72px);
       object-fit: cover;
       object-position: center top;
     }
@@ -727,7 +785,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <main id="top" class="flex-1">
 
       <!-- 2. Hero Section (Full-bleed Classroom Story Hero) -->
-      <section class="hero-stage relative overflow-hidden flex flex-col min-h-[100svh]">
+      <section class="hero-stage relative overflow-hidden flex flex-col">
         <!-- Full-bleed Illustrated Classroom Background -->
         <img src="히어로섹션.png" alt="선생님과 아이스크림 캐릭터들이 수업 자료를 함께 살펴보는 히어로 일러스트" class="hero-scene pointer-events-none select-none">
 
@@ -735,34 +793,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <img src="i-scream-media.png" alt="i-Scream media">
         </a>
 
-        <!-- Centered Event Typography in Upper Bright Area -->
-        <div class="relative z-10 max-w-[1160px] mx-auto px-page-margin pt-16 pb-2 sm:pt-[4.5rem] flex flex-col items-center text-center">
-          <div class="flex flex-col items-center">
-            <p class="hero-kicker hero-kicker--lg"><span class="material-symbols-outlined hero-kicker__icon" aria-hidden="true">menu_book</span>전국 선생님들의 선택, 1위 교과서 아이스크림</p>
-            <p class="hero-year">
-              <span class="hero-spark hero-spark--a" aria-hidden="true">✦</span>
-              <span class="hero-spark hero-spark--b" aria-hidden="true">✦</span>
-              2027 더욱 새로워진
-              <span class="hero-spark hero-spark--c" aria-hidden="true">✦</span>
-              <span class="hero-spark hero-spark--d" aria-hidden="true">✦</span>
-            </p>
-            <h1 class="hero-outline-title">AI 디지털 교육자료 (수학)</h1>
-            <p class="hero-ribbon">튜토리얼 이벤트</p>
-          </div>
-        </div>
-
-        <div class="relative z-10 flex-1" aria-hidden="true"></div>
-
-        <div class="relative z-10 flex flex-col items-center gap-3 px-4 pt-2 pb-[4.75rem]">
-          <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-peach-soft text-light-on-primary-container font-title text-title-lg tabular-nums shadow-sm">
-            <span class="material-symbols-outlined text-[22px]">event</span>
-            기능 체험 이벤트 2026.12.21(월) ~ 2027.01.03(일)
-          </span>
-          <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-tint text-light-secondary font-title text-title-lg tabular-nums shadow-sm">
-            <span class="material-symbols-outlined text-[22px]">calendar_month</span>
-            얼리버드 프로모션 ~ 2027.01.31(일)
-          </span>
-        </div>
 
 
         <!-- Character Accents Standing in Foreground Scenery -->
@@ -948,7 +978,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </span>
               </div>
 
-              <button id="complete-step-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" disabled class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm transition-transform duration-state-change ease-state-change shrink-0 disabled:opacity-40 disabled:cursor-not-allowed enabled:hover:opacity-90 enabled:active:scale-[0.99]">
+              <button id="complete-step-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" disabled class="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full text-white font-label text-label-lg shrink-0">
                 <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
                 <span id="complete-step-label" data-design-text-token="label-lg">체험 1단계 완료</span>
               </button>
